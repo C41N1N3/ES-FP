@@ -202,6 +202,8 @@ Bagian ini mendokumentasikan seluruh perubahan yang dilakukan pada proyek ini da
 | **Perfective** | `180fdb6` | Penambahan *boundary unit tests* pada `NoteServiceTest.java` untuk pencarian spasi kosong, konten kosong, dan *no-op update*. |
 | **Corrective** | `cd0ef87` | Perbaikan `show-coverage.sh` agar menghitung total *coverage* JaCoCo secara dinamis menggunakan `awk` (menghapus angka *hardcoded* dan potensi pembagian dengan nol). |
 | **Preventive** | `c74c88c` | Injeksi `java.time.Clock` pada `Note` & `NoteService` dan penggantian `Thread.sleep(10)` yang *flaky* di *unit test* dengan `MutableClock` deterministik. |
+| **Adaptive (Mode 5 — Migrasi)** | `11e0368` | Migrasi platform & *toolchain* dari Java 11 ke **Java 21 LTS** (`pom.xml` + `.github/workflows/ci.yml`), serta pembaruan plugin Maven, JUnit 5.11.4, dan JaCoCo 0.8.12 (*Scope Lock*: tanpa perubahan logika bisnis). |
+| **Preventive (Mode 5 — Reengineering)** | `c193b01` | Ekstraksi batas arsitektur penyimpanan (`NoteRepository` & `InMemoryNoteRepository`) dari `NoteService` untuk memisahkan logika bisnis dari persistensi, disertai `InMemoryNoteRepositoryTest`. |
 
 ---
 
@@ -262,3 +264,11 @@ Bagian ini mendokumentasikan seluruh perubahan yang dilakukan pada proyek ini da
 - **Perhitungan dinamis *Overall Coverage* & keamanan skrip:**
   - *Perubahan:* Menghapus angka *overall coverage* yang di-*hardcode* (`274/408`, `26/26`, dll.), mengganti pemrosesan CSV/`bc` dengan `awk` yang menghitung persentase per kelas dan total keseluruhan secara dinamis, menambahkan perlindungan pembagian dengan nol (`N/A`), menambahkan `set -euo pipefail`, dan mengembalikan *exit code* `1` jika `jacoco.csv` tidak ditemukan.
   - *Alasan:* Angka *hardcoded* tidak pernah berubah meskipun kode dan tes berkembang, menyebabkan laporan *coverage* menyesatkan; selain itu pembagian dengan `0` pada kelas tanpa percabangan (seperti `Main`) dan ketergantungan pada `bc` berisiko gagal di lingkungan minimal.
+
+#### 8. Mode 5 — Migrasi Sistem (Java 11 -> Java 21 LTS) & Reengineering Arsitektur
+- **Migrasi Platform & *Toolchain* (`pom.xml`, `.github/workflows/ci.yml`):**
+  - *Perubahan:* Meningkatkan target kompilasi ke **Java 21 LTS** (`<maven.compiler.release>21</maven.compiler.release>`), memperbarui `maven-compiler-plugin` (`3.13.0`), `maven-surefire-plugin` (`3.5.2`), `jacoco-maven-plugin` (`0.8.12`), `junit-jupiter` (`5.11.4`), dan matriks CI ke JDK 21.
+  - *Alasan:* Java 11 merupakan LTS lama; migrasi ke Java 21 LTS menjamin dukungan keamanan dan kompatibilitas ekosistem jangka panjang. Dilakukan dengan *Scope Lock* (terpisah dari perubahan logika bisnis) agar mudah di-*rollback* (`git revert 11e0368`).
+- **Ekstraksi *Repository Boundary* (`NoteRepository.java`, `InMemoryNoteRepository.java`, `NoteService.java`, `InMemoryNoteRepositoryTest.java`):**
+  - *Perubahan:* Memisahkan penyimpanan *in-memory* (`ConcurrentHashMap` + `AtomicLong`) dari `NoteService` ke antarmuka `NoteRepository` dan implementasi `InMemoryNoteRepository`, sambil menjaga konstruktor `NoteService()` dan `NoteService(Clock)` tetap 100% *backward-compatible*.
+  - *Alasan:* Memisahkan tanggung jawab logika bisnis (validasi, pencarian) dari mekanisme persistensi. Dengan arsitektur berlapis (`Main -> NoteService -> NoteRepository <- InMemoryNoteRepository`), migrasi ke database SQL/file di masa depan dapat dilakukan secara inkremental (*Strangler Fig*) tanpa mengubah `NoteService`.
