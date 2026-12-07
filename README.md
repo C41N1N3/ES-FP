@@ -200,6 +200,8 @@ Bagian ini mendokumentasikan seluruh perubahan yang dilakukan pada proyek ini da
 | **Corrective** | `e7b5165` | Perbaikan pelaporan status CI (`ci.yml`) yang selalu menampilkan sukses, serta perbaikan *weak/tautological test oracle* pada `NoteServiceTest.java`. |
 | **Preventive** | `b45f403` | Penghapusan workflow CI duplikat (`test.yml`) dan penghapusan langkah *caching* Maven yang redundan di `ci.yml`. |
 | **Perfective** | `180fdb6` | Penambahan *boundary unit tests* pada `NoteServiceTest.java` untuk pencarian spasi kosong, konten kosong, dan *no-op update*. |
+| **Corrective** | `cd0ef87` | Perbaikan `show-coverage.sh` agar menghitung total *coverage* JaCoCo secara dinamis menggunakan `awk` (menghapus angka *hardcoded* dan potensi pembagian dengan nol). |
+| **Preventive** | `c74c88c` | Injeksi `java.time.Clock` pada `Note` & `NoteService` dan penggantian `Thread.sleep(10)` yang *flaky* di *unit test* dengan `MutableClock` deterministik. |
 
 ---
 
@@ -252,3 +254,11 @@ Bagian ini mendokumentasikan seluruh perubahan yang dilakukan pada proyek ini da
 - **Penambahan *Boundary & Edge-Case Tests*:**
   - *Perubahan:* Menambahkan tes untuk kesamaan timestamp awal & `equals` dengan ID `null` (`NoteTest`), serta penanganan ID `null`, pencarian spasi kosong (`"   "`), konten kosong (`""`), dan *no-op update* (`NoteServiceTest`).
   - *Alasan:* Memastikan perilaku batas (*boundary values*) dan perbaikan *defect* terlindungi dari regresi di masa depan.
+- **Eliminasi *Flaky Tests* (`Thread.sleep`) dengan `MutableClock`:**
+  - *Perubahan:* Menambahkan injeksi `Clock` opsional pada `Note` dan `NoteService` (default tetap `Clock.systemDefaultZone()` untuk kompatibilitas penuh), menambahkan helper `MutableClock.java` di direktori tes, dan mengganti seluruh `Thread.sleep(10)` di `NoteTest` serta `NoteServiceTest`.
+  - *Alasan:* `Thread.sleep` membuat tes bergantung pada *wall-clock* sistem, lambat, dan rentan *flaky* di lingkungan CI. Dengan `MutableClock`, pengujian pembaruan timestamp menjadi 100% deterministik dan instan.
+
+#### 7. `show-coverage.sh`
+- **Perhitungan dinamis *Overall Coverage* & keamanan skrip:**
+  - *Perubahan:* Menghapus angka *overall coverage* yang di-*hardcode* (`274/408`, `26/26`, dll.), mengganti pemrosesan CSV/`bc` dengan `awk` yang menghitung persentase per kelas dan total keseluruhan secara dinamis, menambahkan perlindungan pembagian dengan nol (`N/A`), menambahkan `set -euo pipefail`, dan mengembalikan *exit code* `1` jika `jacoco.csv` tidak ditemukan.
+  - *Alasan:* Angka *hardcoded* tidak pernah berubah meskipun kode dan tes berkembang, menyebabkan laporan *coverage* menyesatkan; selain itu pembagian dengan `0` pada kelas tanpa percabangan (seperti `Main`) dan ketergantungan pada `bc` berisiko gagal di lingkungan minimal.
