@@ -12,9 +12,8 @@ jobs:
     
     strategy:
       matrix:
-        java-version: [11, 17]
-        # Note: Java 11 is the minimum supported version
-        # Java 17 is tested for future compatibility
+        java-version: [21]
+        # Migrated to Java 21 LTS (Mode 5 Platform Migration)
     
     steps:
     - name: Checkout code
