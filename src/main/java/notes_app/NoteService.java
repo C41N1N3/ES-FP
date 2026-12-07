@@ -1,10 +1,12 @@
 package notes_app;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -15,6 +17,23 @@ import java.util.stream.Collectors;
 public class NoteService {
     private final Map<Long, Note> notes = new ConcurrentHashMap<>();
     private final AtomicLong idGenerator = new AtomicLong(1);
+    private final Clock clock;
+
+    /**
+     * Default constructor using system default clock.
+     */
+    public NoteService() {
+        this(Clock.systemDefaultZone());
+    }
+
+    /**
+     * Constructor with custom clock (useful for deterministic testing).
+     *
+     * @param clock the clock used for note timestamps
+     */
+    public NoteService(Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "Clock cannot be null");
+    }
 
     /**
      * Adds a new note to the system.
@@ -31,7 +50,7 @@ public class NoteService {
             throw new IllegalArgumentException("Content cannot be null");
         }
 
-        Note note = new Note(title.trim(), content);
+        Note note = new Note(title.trim(), content, clock);
         note.setId(idGenerator.getAndIncrement());
         notes.put(note.getId(), note);
         return note;

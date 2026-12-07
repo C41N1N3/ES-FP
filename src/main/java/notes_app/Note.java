@@ -1,5 +1,6 @@
 package notes_app;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -7,6 +8,7 @@ import java.util.Objects;
  * Represents a note in the application.
  */
 public class Note {
+    private final Clock clock;
     private Long id;
     private String title;
     private String content;
@@ -17,7 +19,17 @@ public class Note {
      * Default constructor.
      */
     public Note() {
-        LocalDateTime now = LocalDateTime.now();
+        this(Clock.systemDefaultZone());
+    }
+
+    /**
+     * Constructor with custom clock (useful for deterministic testing).
+     *
+     * @param clock the clock used for timestamps
+     */
+    public Note(Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "Clock cannot be null");
+        LocalDateTime now = LocalDateTime.now(this.clock);
         this.createdOn = now;
         this.updatedOn = now;
     }
@@ -29,7 +41,18 @@ public class Note {
      * @param content the note content
      */
     public Note(String title, String content) {
-        this();
+        this(title, content, Clock.systemDefaultZone());
+    }
+
+    /**
+     * Constructor with title, content, and custom clock.
+     *
+     * @param title the note title
+     * @param content the note content
+     * @param clock the clock used for timestamps
+     */
+    public Note(String title, String content, Clock clock) {
+        this(clock);
         this.title = title;
         this.content = content;
     }
@@ -44,6 +67,7 @@ public class Note {
      * @param updatedOn the last update timestamp
      */
     public Note(Long id, String title, String content, LocalDateTime createdOn, LocalDateTime updatedOn) {
+        this.clock = Clock.systemDefaultZone();
         this.id = id;
         this.title = title;
         this.content = content;
@@ -79,7 +103,7 @@ public class Note {
     }
 
     private void touch() {
-        this.updatedOn = LocalDateTime.now();
+        this.updatedOn = LocalDateTime.now(clock);
     }
 
     public LocalDateTime getCreatedOn() {

@@ -1,5 +1,6 @@
 package notes_app;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -75,19 +76,16 @@ class NoteServiceTest {
 
     @Test
     void testUpdateNote() {
-        Note originalNote = noteService.addNote("Original Title", "Original Content");
+        MutableClock clock = MutableClock.startingAt(Instant.parse("2026-01-01T10:00:00Z"));
+        NoteService timedService = new NoteService(clock);
+        Note originalNote = timedService.addNote("Original Title", "Original Content");
         Long noteId = originalNote.getId();
         LocalDateTime beforeUpdate = originalNote.getUpdatedOn();
-        
-        // Add a small delay to ensure timestamp difference
-        try {
-            Thread.sleep(10);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        Note updatedNote = noteService.updateNote(noteId, "New Title", "New Content");
-        
+
+        clock.advanceSeconds(5);
+
+        Note updatedNote = timedService.updateNote(noteId, "New Title", "New Content");
+
         assertEquals("New Title", updatedNote.getTitle());
         assertEquals("New Content", updatedNote.getContent());
         assertEquals(noteId, updatedNote.getId());

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 class NoteTest {
@@ -69,36 +70,28 @@ class NoteTest {
 
     @Test
     void testSetTitleUpdatesUpdatedOn() {
-        LocalDateTime originalUpdatedOn = note.getUpdatedOn();
-        
-        // Wait a bit to ensure time difference
-        try {
-            Thread.sleep(10);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        note.setTitle("New Title");
-        
-        assertTrue(note.getUpdatedOn().isAfter(originalUpdatedOn));
-        assertEquals("New Title", note.getTitle());
+        MutableClock clock = MutableClock.startingAt(Instant.parse("2026-01-01T10:00:00Z"));
+        Note timedNote = new Note(clock);
+        LocalDateTime originalUpdatedOn = timedNote.getUpdatedOn();
+
+        clock.advanceSeconds(5);
+        timedNote.setTitle("New Title");
+
+        assertTrue(timedNote.getUpdatedOn().isAfter(originalUpdatedOn));
+        assertEquals("New Title", timedNote.getTitle());
     }
 
     @Test
     void testSetContentUpdatesUpdatedOn() {
-        LocalDateTime originalUpdatedOn = note.getUpdatedOn();
-        
-        // Wait a bit to ensure time difference
-        try {
-            Thread.sleep(10);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        note.setContent("New Content");
-        
-        assertTrue(note.getUpdatedOn().isAfter(originalUpdatedOn));
-        assertEquals("New Content", note.getContent());
+        MutableClock clock = MutableClock.startingAt(Instant.parse("2026-01-01T10:00:00Z"));
+        Note timedNote = new Note(clock);
+        LocalDateTime originalUpdatedOn = timedNote.getUpdatedOn();
+
+        clock.advanceSeconds(5);
+        timedNote.setContent("New Content");
+
+        assertTrue(timedNote.getUpdatedOn().isAfter(originalUpdatedOn));
+        assertEquals("New Content", timedNote.getContent());
     }
 
     @Test
