@@ -1,5 +1,6 @@
 package notes_app;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -76,6 +77,7 @@ class NoteServiceTest {
     void testUpdateNote() {
         Note originalNote = noteService.addNote("Original Title", "Original Content");
         Long noteId = originalNote.getId();
+        LocalDateTime beforeUpdate = originalNote.getUpdatedOn();
         
         // Add a small delay to ensure timestamp difference
         try {
@@ -89,7 +91,7 @@ class NoteServiceTest {
         assertEquals("New Title", updatedNote.getTitle());
         assertEquals("New Content", updatedNote.getContent());
         assertEquals(noteId, updatedNote.getId());
-        assertTrue(updatedNote.getUpdatedOn().compareTo(originalNote.getUpdatedOn()) >= 0);
+        assertTrue(updatedNote.getUpdatedOn().isAfter(beforeUpdate));
     }
 
     @Test
