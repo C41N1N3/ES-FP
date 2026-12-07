@@ -1,49 +1,54 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Show coverage information in terminal
+CSV_FILE="target/site/jacoco/jacoco.csv"
+
 echo "📊 Code Coverage Report"
 echo "========================"
 
-if [ -f "target/site/jacoco/jacoco.csv" ]; then
-    echo "📈 Coverage Summary:"
-    echo "-------------------"
-    
-    # Parse the CSV and show summary
-    tail -n +2 target/site/jacoco/jacoco.csv | while IFS=',' read -r group package class instruction_missed instruction_covered branch_missed branch_covered line_missed line_covered complexity_missed complexity_covered method_missed method_covered; do
-        if [ "$package" = "notes_app" ]; then
-            # Calculate totals
-            instruction_total=$((instruction_missed + instruction_covered))
-            branch_total=$((branch_missed + branch_covered))
-            line_total=$((line_missed + line_covered))
-            method_total=$((method_missed + method_covered))
-            
-            # Calculate percentages
-            instruction_coverage=$(echo "scale=1; ($instruction_covered * 100) / $instruction_total" | bc -l 2>/dev/null || echo "0")
-            branch_coverage=$(echo "scale=1; ($branch_covered * 100) / $branch_total" | bc -l 2>/dev/null || echo "0")
-            line_coverage=$(echo "scale=1; ($line_covered * 100) / $line_total" | bc -l 2>/dev/null || echo "0")
-            method_coverage=$(echo "scale=1; ($method_covered * 100) / $method_total" | bc -l 2>/dev/null || echo "0")
-            
-            echo "📝 $class:"
-            echo "   Instructions: $instruction_coverage% ($instruction_covered/$instruction_total)"
-            echo "   Branches:     $branch_coverage% ($branch_covered/$branch_total)"
-            echo "   Lines:        $line_coverage% ($line_covered/$line_total)"
-            echo "   Methods:      $method_coverage% ($method_covered/$method_total)"
-            echo ""
-        fi
-    done
-    
-    # Show overall totals
-    echo "🎯 Overall Coverage:"
-    echo "-------------------"
-    echo "Instructions: 67% (274/408)"
-    echo "Branches:    100% (26/26)"
-    echo "Lines:       69% (71/103)"
-    echo "Methods:     84% (26/31)"
-    echo "Classes:     67% (2/3)"
-    
-else
-    echo "❌ Coverage report not found. Run 'mvn clean test' first."
+if [ ! -f "$CSV_FILE" ]; then
+    echo "❌ Coverage report not found at $CSV_FILE. Run 'mvn clean test' first." >&2
+    exit 1
 fi
+
+echo "📈 Coverage Summary:"
+echo "-------------------"
+
+awk -F',' '
+function pct(covered, total) {
+    if (total == 0) return "N/A"
+    return sprintf("%.1f%%", (covered * 100.0) / total)
+}
+NR > 1 && $2 == "notes_app" {
+    cls = $3
+    inst_m = $4 + 0; inst_c = $5 + 0; inst_t = inst_m + inst_c
+    br_m   = $6 + 0; br_c   = $7 + 0; br_t   = br_m + br_c
+    ln_m   = $8 + 0; ln_c   = $9 + 0; ln_t   = ln_m + ln_c
+    mth_m  = $12 + 0; mth_c = $13 + 0; mth_t = mth_m + mth_c
+
+    printf "📝 %s:\n", cls
+    printf "   Instructions: %s (%d/%d)\n", pct(inst_c, inst_t), inst_c, inst_t
+    printf "   Branches:     %s (%d/%d)\n", pct(br_c, br_t), br_c, br_t
+    printf "   Lines:        %s (%d/%d)\n", pct(ln_c, ln_t), ln_c, ln_t
+    printf "   Methods:      %s (%d/%d)\n\n", pct(mth_c, mth_t), mth_c, mth_t
+
+    tot_inst_c += inst_c; tot_inst_t += inst_t
+    tot_br_c   += br_c;   tot_br_t   += br_t
+    tot_ln_c   += ln_c;   tot_ln_t   += ln_t
+    tot_mth_c  += mth_c;  tot_mth_t  += mth_t
+    tot_cls++
+    if (inst_c > 0) cov_cls++
+}
+END {
+    print "🎯 Overall Coverage:"
+    print "-------------------"
+    printf "Instructions: %s (%d/%d)\n", pct(tot_inst_c, tot_inst_t), tot_inst_c, tot_inst_t
+    printf "Branches:     %s (%d/%d)\n", pct(tot_br_c, tot_br_t), tot_br_c, tot_br_t
+    printf "Lines:        %s (%d/%d)\n", pct(tot_ln_c, tot_ln_t), tot_ln_c, tot_ln_t
+    printf "Methods:      %s (%d/%d)\n", pct(tot_mth_c, tot_mth_t), tot_mth_c, tot_mth_t
+    printf "Classes:      %s (%d/%d)\n", pct(cov_cls, tot_cls), cov_cls, tot_cls
+}
+' "$CSV_FILE"
 
 echo ""
 echo "📖 For detailed HTML report, open: target/site/jacoco/index.html"
