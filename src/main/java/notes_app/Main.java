@@ -7,8 +7,18 @@ import java.util.List;
  */
 public class Main {
 
-    public static void main(String[] args) {
-        runDemo(new NoteService());
+    public static void main(String[] args) throws java.io.IOException {
+        if (args.length > 0 && "demo".equals(args[0])) {
+            runDemo(new NoteService());
+            return;
+        }
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
+        NoteService service = new NoteService(
+                new FileNoteRepository(java.nio.file.Path.of("notes.json")), java.time.Clock.systemDefaultZone());
+        WebServer server = new WebServer(service, port);
+        server.start();
+        System.out.println("Notes App berjalan di http://localhost:" + server.getPort()
+                + " (data disimpan di notes.json, Ctrl+C untuk berhenti)");
     }
 
     private static void runDemo(NoteService noteService) {

@@ -2,6 +2,8 @@ package notes_app;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -14,6 +16,8 @@ public class Note {
     private String content;
     private LocalDateTime createdOn;
     private LocalDateTime updatedOn;
+    private List<String> tags = new ArrayList<>();
+    private boolean pinned;
 
     /**
      * Default constructor.
@@ -102,6 +106,40 @@ public class Note {
         touch();
     }
 
+    public List<String> getTags() {
+        return List.copyOf(tags);
+    }
+
+    /**
+     * Replaces the tags. Tags are trimmed, lower-cased, de-duplicated; blanks are dropped.
+     *
+     * @param newTags the new tags (null clears the tags)
+     */
+    public void setTags(List<String> newTags) {
+        List<String> cleaned = new ArrayList<>();
+        if (newTags != null) {
+            for (String tag : newTags) {
+                if (tag == null || tag.isBlank()) {
+                    continue;
+                }
+                String normalized = tag.trim().toLowerCase(java.util.Locale.ROOT);
+                if (!cleaned.contains(normalized)) {
+                    cleaned.add(normalized);
+                }
+            }
+        }
+        this.tags = cleaned;
+        touch();
+    }
+
+    public boolean isPinned() {
+        return pinned;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
+    }
+
     private void touch() {
         this.updatedOn = LocalDateTime.now(clock);
     }
@@ -130,6 +168,8 @@ public class Note {
                 ", content='" + content + '\'' +
                 ", createdOn=" + createdOn +
                 ", updatedOn=" + updatedOn +
+                ", tags=" + tags +
+                ", pinned=" + pinned +
                 '}';
     }
 
