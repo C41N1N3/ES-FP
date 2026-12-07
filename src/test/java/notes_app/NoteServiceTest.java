@@ -275,4 +275,32 @@ class NoteServiceTest {
             noteService.updateNote(null, "Title", "Content");
         });
     }
+
+    @Test
+    void testFindNotesByTitleWithWhitespace() {
+        noteService.addNote("Test Title", "Test Content");
+
+        List<Note> notes = noteService.findNotesByTitle("   ");
+
+        assertTrue(notes.isEmpty());
+    }
+
+    @Test
+    void testAddNoteWithEmptyContent() {
+        Note note = noteService.addNote("Empty Content Note", "");
+
+        assertNotNull(note);
+        assertEquals("", note.getContent());
+        assertEquals(1, noteService.getNoteCount());
+    }
+
+    @Test
+    void testUpdateNoteWithNullValuesPreservesTimestamp() {
+        Note originalNote = noteService.addNote("Original Title", "Original Content");
+        LocalDateTime originalUpdatedOn = originalNote.getUpdatedOn();
+
+        Note updatedNote = noteService.updateNote(originalNote.getId(), null, null);
+
+        assertEquals(originalUpdatedOn, updatedNote.getUpdatedOn());
+    }
 }
