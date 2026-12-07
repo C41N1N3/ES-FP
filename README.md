@@ -21,8 +21,7 @@ target/site/jacoco/       # Generated coverage reports
 
 # CI/CD
 .github/workflows/        # GitHub Actions workflows
-  ├── ci.yml             # Full CI with matrix testing
-  └── test.yml           # Simple test workflow
+  └── ci.yml             # Full CI with matrix testing
 ```
 
 ## Features
@@ -42,7 +41,7 @@ target/site/jacoco/       # Generated coverage reports
 
 ### NoteService
 - Manages all note operations (CRUD)
-- In-memory storage using HashMap
+- In-memory storage using `ConcurrentHashMap`
 - Input validation and error handling
 - Search and utility methods
 
@@ -55,10 +54,9 @@ target/site/jacoco/       # Generated coverage reports
 **Note**: This project is tested on Java 11 and 17. The `toList()` method (Java 16+) has been replaced with `collect(Collectors.toList())` for Java 11 compatibility.
 
 ### Continuous Integration
-This project includes GitHub Actions workflows that automatically run tests on every push and pull request:
+This project includes a GitHub Actions workflow that automatically runs tests on every push and pull request:
 
 - **`.github/workflows/ci.yml`**: Full CI with Java 11 & 17 matrix testing, coverage uploads, and artifacts
-- **`.github/workflows/test.yml`**: Simple test workflow for basic CI needs
 
 The workflows will:
 ✅ Run all tests automatically  
@@ -187,3 +185,70 @@ The test suite provides excellent coverage of the core business logic:
 - Rich text content
 - File attachments
 - REST API endpoints
+
+---
+
+## Dokumentasi Perubahan & Evolusi Perangkat Lunak (Software Evolution)
+
+Bagian ini mendokumentasikan seluruh perubahan yang dilakukan pada proyek ini dalam rangka **Evolusi Perangkat Lunak (Software Evolution)** — mencakup eliminasi *code smells*, perbaikan *defect*, peningkatan keamanan *null* & *thread-safety*, serta penguatan *unit test* tanpa merusak kontrak API publik.
+
+### Ringkasan Perubahan Berdasarkan Klasifikasi Swanson
+
+| Klasifikasi Swanson | Commit | Ringkasan Perubahan |
+| :--- | :--- | :--- |
+| **Preventive & Corrective** | `2115075` | Refactoring *code smells* pada `Note`, `NoteService`, `Main`, pembersihan dependensi `pom.xml`, perbaikan *null/thread-safety*, dan penambahan tes dasar. |
+| **Corrective** | `e7b5165` | Perbaikan pelaporan status CI (`ci.yml`) yang selalu menampilkan sukses, serta perbaikan *weak/tautological test oracle* pada `NoteServiceTest.java`. |
+| **Preventive** | `b45f403` | Penghapusan workflow CI duplikat (`test.yml`) dan penghapusan langkah *caching* Maven yang redundan di `ci.yml`. |
+| **Perfective** | `180fdb6` | Penambahan *boundary unit tests* pada `NoteServiceTest.java` untuk pencarian spasi kosong, konten kosong, dan *no-op update*. |
+
+---
+
+### Detail Perubahan per File dan Alasannya
+
+#### 1. `src/main/java/notes_app/Note.java`
+- **Inisialisasi timestamp atomik di konstruktor default:**
+  - *Perubahan:* Mengganti dua pemanggilan terpisah `LocalDateTime.now()` menjadi satu variabel `LocalDateTime now = LocalDateTime.now()` untuk `createdOn` dan `updatedOn`.
+  - *Alasan:* Dua pemanggilan `now()` secara terpisah dapat menghasilkan selisih waktu (nanodetik/milidetik) sehingga `createdOn` dan `updatedOn` tidak sama persis saat objek baru dibuat.
+- **Ekstraksi metode helper `touch()`:**
+  - *Perubahan:* Menggabungkan duplikasi `this.updatedOn = LocalDateTime.now()` di `setTitle()` dan `setContent()` ke dalam metode privat `touch()`.
+  - *Alasan:* Menghilangkan *Duplicate Code* sehingga pembaruan timestamp terpusat di satu tempat.
+- **Perbaikan bug `equals()` untuk ID `null`:**
+  - *Perubahan:* Menambahkan pengecekan `if (id == null || note.id == null) return false;` pada `equals(Object o)`.
+  - *Alasan:* Sebelumnya, `Objects.equals(id, note.id)` mengembalikan `true` untuk dua objek `Note` berbeda yang belum disimpan (keduanya memiliki `id == null`). Ini merupakan bug identitas entitas.
+
+#### 2. `src/main/java/notes_app/NoteService.java`
+- **Konsistensi *Thread-Safety* (`HashMap` -> `ConcurrentHashMap`):**
+  - *Perubahan:* Mengganti `new HashMap<>()` menjadi `new ConcurrentHashMap<>()`.
+  - *Alasan:* `idGenerator` sudah menggunakan `AtomicLong` yang *thread-safe*, tetapi penyimpanan `notes` sebelumnya memakai `HashMap` yang tidak *thread-safe*. Penggantian ini menghilangkan ketidakkonsistenan konkurensi.
+- **Penanganan *Null-Safety* pada ID:**
+  - *Perubahan:* Menambahkan validasi `id == null` di `findNoteById()` (mengembalikan `null`), `deleteNote()` (mengembalikan `false`), dan `updateNote()` (melempar `IllegalArgumentException`).
+  - *Alasan:* `ConcurrentHashMap` melempar `NullPointerException` jika menerima *key* `null`, dan gagal lebih awal dengan pesan jelas lebih aman daripada error tidak terduga.
+- **Eliminasi duplikasi validasi & keamanan *Locale*:**
+  - *Perubahan:* Mengekstrak helper `isBlank(String)` (memanfaatkan `String.isBlank()` Java 11) dan `matchesTitle(Note, String)` menggunakan `Locale.ROOT`, serta mengembalikan `Collections.emptyList()` untuk pencarian kosong.
+  - *Alasan:* Menghilangkan duplikasi `title == null || title.trim().isEmpty()` di 3 metode, mencegah potensi bug konversi huruf kecil yang bergantung pada *locale* sistem (misalnya *Turkish I bug*), dan menghindari alokasi `ArrayList` baru yang tidak perlu.
+
+#### 3. `src/main/java/notes_app/Main.java`
+- **Pemecahan *Long Method* pada `main()`:**
+  - *Perubahan:* Memecah isi `main()` menjadi metode-metode kecil yang kohesif: `runDemo()`, `printAddedNotes()`, `printAllNotes()`, `printSearchResults()`, dan `printFinalState()`.
+  - *Alasan:* Metode `main()` sebelumnya mencampur seluruh alur demo dan format pencetakan dalam satu blok panjang. Pemecahan ini meningkatkan keterbacaan dan modularitas tanpa mengubah output program.
+
+#### 4. `pom.xml`
+- **Pembersihan dependensi redundan:**
+  - *Perubahan:* Menghapus deklarasi `junit-jupiter-api` dan `junit-jupiter-engine` yang terpisah, menyisakan `junit-jupiter`.
+  - *Alasan:* Artefak agregator `org.junit.jupiter:junit-jupiter` sudah menyertakan `junit-jupiter-api` dan `junit-jupiter-engine` secara transitif, sehingga deklarasi ganda tersebut redundan.
+
+#### 5. `.github/workflows/ci.yml` & `.github/workflows/test.yml`
+- **Perbaikan bug pelaporan status CI (`ci.yml`):**
+  - *Perubahan:* Menambahkan `id: test` pada langkah `mvn clean test` dan mengecek `steps.test.outcome == 'success'` pada ringkasan `if: always()`.
+  - *Alasan:* Sebelumnya, ringkasan CI selalu mencetak `✅ All tests passed` meskipun pengujian sebenarnya gagal.
+- **Penghapusan workflow duplikat & *cache* redundan:**
+  - *Perubahan:* Menghapus `.github/workflows/test.yml` dan menghapus langkah `actions/cache@v4` di `ci.yml`.
+  - *Alasan:* `test.yml` menduplikasi pekerjaan yang sudah dijalankan oleh `ci.yml` pada *trigger* yang sama, dan `actions/setup-java@v4` dengan `cache: 'maven'` sudah menangani *caching* `~/.m2` secara otomatis.
+
+#### 6. `src/test/java/notes_app/NoteTest.java` & `src/test/java/notes_app/NoteServiceTest.java`
+- **Perbaikan *Weak / Tautological Test Oracle* (`NoteServiceTest.testUpdateNote`):**
+  - *Perubahan:* Menyimpan `LocalDateTime beforeUpdate = originalNote.getUpdatedOn()` sebelum memanggil `updateNote()`, lalu memverifikasi `updatedNote.getUpdatedOn().isAfter(beforeUpdate)`.
+  - *Alasan:* Sebelumnya, tes membandingkan `updatedNote.getUpdatedOn().compareTo(originalNote.getUpdatedOn()) >= 0`. Karena `updateNote` memodifikasi objek yang sama secara *in-place*, kedua referensi menunjuk ke objek yang sama sehingga hasilnya selalu `0` (tes tidak akan pernah gagal meskipun timestamp gagal diperbarui).
+- **Penambahan *Boundary & Edge-Case Tests*:**
+  - *Perubahan:* Menambahkan tes untuk kesamaan timestamp awal & `equals` dengan ID `null` (`NoteTest`), serta penanganan ID `null`, pencarian spasi kosong (`"   "`), konten kosong (`""`), dan *no-op update* (`NoteServiceTest`).
+  - *Alasan:* Memastikan perilaku batas (*boundary values*) dan perbaikan *defect* terlindungi dari regresi di masa depan.
