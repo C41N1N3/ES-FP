@@ -100,5 +100,35 @@ document.addEventListener('click',async e=>{
 });
 load();
 </script>
+<!-- Fitur tambahan: tombol Dark Mode / Light Mode (pilihan disimpan di browser) -->
+<style>
+html.dark{--bg:#0f1220;--card:#181c2e;--text:#e8eaf3;--muted:#98a0b8;--border:#262b44;--shadow:0 2px 12px rgba(0,0,0,.4)}
+html.light{--bg:#f5f6fa;--card:#fff;--text:#1d2433;--muted:#6b7385;--border:#e4e7ef;--shadow:0 2px 10px rgba(20,30,60,.07)}
+#themeBtn{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+</style>
+<script>
+(function () {
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  let dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const btn = document.createElement('button');
+  btn.id = 'themeBtn';
+  btn.title = 'Ganti tema';
+  function apply() {
+    root.classList.toggle('dark', dark);
+    root.classList.toggle('light', !dark);
+    btn.textContent = dark ? '☀️ Terang' : '🌙 Gelap';
+  }
+  btn.onclick = function () {
+    dark = !dark;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    apply();
+  };
+  const header = document.querySelector('header');
+  header.insertBefore(btn, header.querySelector('button'));
+  apply();
+})();
+</script>
 </body>
 </html>
