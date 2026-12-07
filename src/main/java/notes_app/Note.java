@@ -17,8 +17,9 @@ public class Note {
      * Default constructor.
      */
     public Note() {
-        this.createdOn = LocalDateTime.now();
-        this.updatedOn = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        this.createdOn = now;
+        this.updatedOn = now;
     }
 
     /**
@@ -65,7 +66,7 @@ public class Note {
 
     public void setTitle(String title) {
         this.title = title;
-        this.updatedOn = LocalDateTime.now();
+        touch();
     }
 
     public String getContent() {
@@ -74,6 +75,10 @@ public class Note {
 
     public void setContent(String content) {
         this.content = content;
+        touch();
+    }
+
+    private void touch() {
         this.updatedOn = LocalDateTime.now();
     }
 
@@ -109,6 +114,7 @@ public class Note {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Note note = (Note) o;
+        if (id == null || note.id == null) return false;
         return Objects.equals(id, note.id);
     }
 

@@ -1,9 +1,11 @@
 package notes_app;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -11,18 +13,18 @@ import java.util.stream.Collectors;
  * Service class for managing notes with basic CRUD operations.
  */
 public class NoteService {
-    private final Map<Long, Note> notes = new HashMap<>();
+    private final Map<Long, Note> notes = new ConcurrentHashMap<>();
     private final AtomicLong idGenerator = new AtomicLong(1);
 
     /**
      * Adds a new note to the system.
-     * 
+     *
      * @param title the note title
      * @param content the note content
      * @return the created note with generated id
      */
     public Note addNote(String title, String content) {
-        if (title == null || title.trim().isEmpty()) {
+        if (isBlank(title)) {
             throw new IllegalArgumentException("Title cannot be null or empty");
         }
         if (content == null) {
@@ -37,20 +39,23 @@ public class NoteService {
 
     /**
      * Updates an existing note.
-     * 
+     *
      * @param id the note id
-     * @param title the new title (can be null to keep existing)
+     * @param title the new title (can be null or blank to keep existing)
      * @param content the new content (can be null to keep existing)
      * @return the updated note
-     * @throws IllegalArgumentException if note with given id doesn't exist
+     * @throws IllegalArgumentException if id is null or note with given id doesn't exist
      */
     public Note updateNote(Long id, String title, String content) {
+        if (id == null) {
+            throw new IllegalArgumentException("Note id cannot be null");
+        }
         Note note = notes.get(id);
         if (note == null) {
             throw new IllegalArgumentException("Note with id " + id + " not found");
         }
 
-        if (title != null && !title.trim().isEmpty()) {
+        if (!isBlank(title)) {
             note.setTitle(title.trim());
         }
         if (content != null) {
@@ -62,45 +67,50 @@ public class NoteService {
 
     /**
      * Deletes a note by id.
-     * 
+     *
      * @param id the note id
-     * @return true if note was deleted, false if note didn't exist
+     * @return true if note was deleted, false if id is null or note didn't exist
      */
     public boolean deleteNote(Long id) {
-        Note removed = notes.remove(id);
-        return removed != null;
+        if (id == null) {
+            return false;
+        }
+        return notes.remove(id) != null;
     }
 
     /**
      * Finds a note by id.
-     * 
+     *
      * @param id the note id
      * @return the note if found, null otherwise
      */
     public Note findNoteById(Long id) {
+        if (id == null) {
+            return null;
+        }
         return notes.get(id);
     }
 
     /**
      * Finds notes by title (case-insensitive partial match).
-     * 
+     *
      * @param title the title to search for
      * @return list of matching notes
      */
     public List<Note> findNotesByTitle(String title) {
-        if (title == null || title.trim().isEmpty()) {
-            return new ArrayList<>();
+        if (isBlank(title)) {
+            return Collections.emptyList();
         }
 
-        String searchTitle = title.toLowerCase().trim();
+        String searchTitle = title.trim().toLowerCase(Locale.ROOT);
         return notes.values().stream()
-                .filter(note -> note.getTitle().toLowerCase().contains(searchTitle))
+                .filter(note -> matchesTitle(note, searchTitle))
                 .collect(Collectors.toList());
     }
 
     /**
      * Gets all notes.
-     * 
+     *
      * @return list of all notes
      */
     public List<Note> getAllNotes() {
@@ -109,7 +119,7 @@ public class NoteService {
 
     /**
      * Gets the total number of notes.
-     * 
+     *
      * @return the count of notes
      */
     public int getNoteCount() {
@@ -122,5 +132,14 @@ public class NoteService {
     public void clearAllNotes() {
         notes.clear();
         idGenerator.set(1);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static boolean matchesTitle(Note note, String normalizedSearchTitle) {
+        String noteTitle = note.getTitle();
+        return noteTitle != null && noteTitle.toLowerCase(Locale.ROOT).contains(normalizedSearchTitle);
     }
 }

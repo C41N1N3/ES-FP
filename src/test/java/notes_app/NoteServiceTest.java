@@ -264,4 +264,13 @@ class NoteServiceTest {
         assertEquals(2L, note2.getId());
         assertEquals(3L, note3.getId());
     }
+
+    @Test
+    void testNullIdHandling() {
+        assertNull(noteService.findNoteById(null));
+        assertFalse(noteService.deleteNote(null));
+        assertThrows(IllegalArgumentException.class, () -> {
+            noteService.updateNote(null, "Title", "Content");
+        });
+    }
 }

@@ -25,6 +25,7 @@ class NoteTest {
         assertNull(note.getContent());
         assertNotNull(note.getCreatedOn());
         assertNotNull(note.getUpdatedOn());
+        assertEquals(note.getCreatedOn(), note.getUpdatedOn());
     }
 
     @Test
@@ -37,6 +38,7 @@ class NoteTest {
         assertEquals("Test Content", note.getContent());
         assertNotNull(note.getCreatedOn());
         assertNotNull(note.getUpdatedOn());
+        assertEquals(note.getCreatedOn(), note.getUpdatedOn());
     }
 
     @Test
@@ -132,5 +134,14 @@ class NoteTest {
         Note note2 = new Note(1L, "Different Title", "Different Content", testTime, testTime);
         
         assertEquals(note1.hashCode(), note2.hashCode()); // Same ID should have same hash code
+    }
+
+    @Test
+    void testEqualsWithNullIds() {
+        Note unsaved1 = new Note("Title 1", "Content 1");
+        Note unsaved2 = new Note("Title 2", "Content 2");
+
+        assertNotEquals(unsaved1, unsaved2);
+        assertEquals(unsaved1, unsaved1);
     }
 }
