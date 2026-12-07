@@ -2,6 +2,7 @@ package notes_app;
 
 import java.time.Clock;
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -85,7 +86,79 @@ public class NoteService {
             note.setContent(content);
         }
 
-        return note;
+        return repository.save(note);
+    }
+
+    /**
+     * Updates a note including its tags and pinned flag.
+     *
+     * @param id the note id
+     * @param title new title (blank keeps existing)
+     * @param content new content (null keeps existing)
+     * @param tags new tags (null keeps existing)
+     * @param pinned new pinned flag (null keeps existing)
+     * @return the updated note
+     */
+    public Note updateNote(Long id, String title, String content, List<String> tags, Boolean pinned) {
+        Note note = updateNote(id, title, content);
+        if (tags != null) {
+            note.setTags(tags);
+        }
+        if (pinned != null) {
+            note.setPinned(pinned);
+        }
+        return repository.save(note);
+    }
+
+    /**
+     * Adds a note with tags.
+     *
+     * @param title the title
+     * @param content the content
+     * @param tags the tags
+     * @return the created note
+     */
+    public Note addNote(String title, String content, List<String> tags) {
+        Note note = addNote(title, content);
+        note.setTags(tags);
+        return repository.save(note);
+    }
+
+    /**
+     * Toggles the pinned flag of a note.
+     *
+     * @param id the note id
+     * @return the updated note
+     */
+    public Note togglePin(Long id) {
+        Note note = findNoteById(id);
+        if (note == null) {
+            throw new IllegalArgumentException("Note with id " + id + " not found");
+        }
+        note.setPinned(!note.isPinned());
+        return repository.save(note);
+    }
+
+    /**
+     * Full-text search over title, content and tags (case-insensitive).
+     *
+     * @param query the search text
+     * @return matching notes, empty for a blank query
+     */
+    public List<Note> searchNotes(String query) {
+        if (isBlank(query)) {
+            return Collections.emptyList();
+        }
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        List<Note> result = new ArrayList<>();
+        for (Note note : repository.findAll()) {
+            if (matchesTitle(note, q)
+                    || (note.getContent() != null && note.getContent().toLowerCase(Locale.ROOT).contains(q))
+                    || note.getTags().stream().anyMatch(t -> t.contains(q))) {
+                result.add(note);
+            }
+        }
+        return result;
     }
 
     /**

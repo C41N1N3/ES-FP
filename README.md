@@ -24,6 +24,10 @@ target/site/jacoco/       # Generated coverage reports
   └── ci.yml             # Full CI with matrix testing
 ```
 
+## Fitur Baru (Web UI, tag, pin, penyimpanan file)
+
+Jalankan `mvn compile && java -cp target/classes notes_app.Main` lalu buka http://localhost:8080. Diagram arsitektur sebelum/sesudah ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Features
 
 - **Note Management**: Create, read, update, and delete notes

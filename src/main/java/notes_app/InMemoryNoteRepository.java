@@ -1,6 +1,7 @@
 package notes_app;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,7 +35,9 @@ public class InMemoryNoteRepository implements NoteRepository {
 
     @Override
     public List<Note> findAll() {
-        return new ArrayList<>(notes.values());
+        List<Note> all = new ArrayList<>(notes.values());
+        all.sort(Comparator.comparing(Note::getId));
+        return all;
     }
 
     @Override
