@@ -1,29 +1,24 @@
 package notes_app;
 
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
  * Service class for managing notes with basic CRUD operations.
  */
 public class NoteService {
-    private final Map<Long, Note> notes = new ConcurrentHashMap<>();
-    private final AtomicLong idGenerator = new AtomicLong(1);
+    private final NoteRepository repository;
     private final Clock clock;
 
     /**
-     * Default constructor using system default clock.
+     * Default constructor using in-memory storage and system default clock.
      */
     public NoteService() {
-        this(Clock.systemDefaultZone());
+        this(new InMemoryNoteRepository(), Clock.systemDefaultZone());
     }
 
     /**
@@ -32,6 +27,17 @@ public class NoteService {
      * @param clock the clock used for note timestamps
      */
     public NoteService(Clock clock) {
+        this(new InMemoryNoteRepository(), clock);
+    }
+
+    /**
+     * Constructor with injectable repository and clock.
+     *
+     * @param repository the storage repository for notes
+     * @param clock the clock used for note timestamps
+     */
+    public NoteService(NoteRepository repository, Clock clock) {
+        this.repository = Objects.requireNonNull(repository, "Repository cannot be null");
         this.clock = Objects.requireNonNull(clock, "Clock cannot be null");
     }
 
@@ -51,9 +57,7 @@ public class NoteService {
         }
 
         Note note = new Note(title.trim(), content, clock);
-        note.setId(idGenerator.getAndIncrement());
-        notes.put(note.getId(), note);
-        return note;
+        return repository.save(note);
     }
 
     /**
@@ -69,7 +73,7 @@ public class NoteService {
         if (id == null) {
             throw new IllegalArgumentException("Note id cannot be null");
         }
-        Note note = notes.get(id);
+        Note note = repository.findById(id);
         if (note == null) {
             throw new IllegalArgumentException("Note with id " + id + " not found");
         }
@@ -91,10 +95,7 @@ public class NoteService {
      * @return true if note was deleted, false if id is null or note didn't exist
      */
     public boolean deleteNote(Long id) {
-        if (id == null) {
-            return false;
-        }
-        return notes.remove(id) != null;
+        return repository.deleteById(id);
     }
 
     /**
@@ -104,10 +105,7 @@ public class NoteService {
      * @return the note if found, null otherwise
      */
     public Note findNoteById(Long id) {
-        if (id == null) {
-            return null;
-        }
-        return notes.get(id);
+        return repository.findById(id);
     }
 
     /**
@@ -122,7 +120,7 @@ public class NoteService {
         }
 
         String searchTitle = title.trim().toLowerCase(Locale.ROOT);
-        return notes.values().stream()
+        return repository.findAll().stream()
                 .filter(note -> matchesTitle(note, searchTitle))
                 .collect(Collectors.toList());
     }
@@ -133,7 +131,7 @@ public class NoteService {
      * @return list of all notes
      */
     public List<Note> getAllNotes() {
-        return new ArrayList<>(notes.values());
+        return repository.findAll();
     }
 
     /**
@@ -142,15 +140,14 @@ public class NoteService {
      * @return the count of notes
      */
     public int getNoteCount() {
-        return notes.size();
+        return repository.count();
     }
 
     /**
      * Clears all notes (useful for testing).
      */
     public void clearAllNotes() {
-        notes.clear();
-        idGenerator.set(1);
+        repository.clear();
     }
 
     private static boolean isBlank(String value) {
